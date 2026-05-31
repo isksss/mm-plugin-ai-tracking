@@ -11,7 +11,7 @@ Face / Person / Object Tracking の結果から、動画編集用の keyframe �
   - https://github.com/isksss/make-movie/issues/333
 - 現行 make-movie ABI は `metadata` / `initialize` / `shutdown` のみ維持する。
 - OpenCV は二段階構成にする。
-  - v1: OpenCV.js/WASM を GUI Worker 側で実行する想定。
+  - v1: OpenCV.js/WASM を GUI Worker 側で実行する。
   - v1.1 以降: Wasmtime Plugin 内で OpenCV WASM を実行できるか検証する。
 
 ## Plugin 内部実装
@@ -23,6 +23,7 @@ Face / Person / Object Tracking の結果から、動画編集用の keyframe �
 - Plugin metadata。
 - Tracking result の内部型。
 - Tracking result から make-movie 互換の export 形式への変換。
+- OpenCV.js Worker による face / person / object tracking。
 - `smoothing`, `interval`, `auto_crop`, object target validation。
 - docs と tests。
 
@@ -64,7 +65,76 @@ gh issue create \
 cargo fmt --check
 cargo test
 cargo build --release --target wasm32-unknown-unknown
+npm run test:js
+bash scripts/build.sh
 ```
+
+任意の OpenCV.js build で runtime smoke を実行する場合:
+
+```bash
+npm run smoke:opencv -- /path/to/opencv.js
+npm run smoke:opencv -- /path/to/opencv.js /path/to/haarcascade_frontalface_default.xml
+```
+
+## OpenCV.js Worker
+
+`web/opencv-tracker-worker.js` は OpenCV.js と OpenCV.js が読み込む `.wasm` を利用してブラウザ Worker 内で tracking を実行する。
+
+OpenCV.js は repository には同梱しない。make-movie GUI 側で `opencv.js` と `opencv_js.wasm` を配布し、Worker 初期化時に `opencvJsUrl` を渡す。
+
+配布物は `bash scripts/build.sh` で生成する。
+
+```text
+dist/
+├── ai-tracking.wasm
+└── web/
+    ├── opencv-tracker-client.js
+    ├── opencv-tracker-core.js
+    ├── opencv-tracker-worker.js
+    └── keyframe-export.js
+```
+
+必要な OpenCV.js build module:
+
+- `imgproc`: grayscale conversion, template matching。
+- `objdetect`: face/person cascade or HOG。
+- `video`: KCF/CSRT を将来使う場合。
+
+Worker message:
+
+```js
+worker.postMessage({
+  id: 1,
+  type: "init",
+  opencvJsUrl: "/opencv/opencv.js",
+  cascades: {
+    face: {
+      path: "haarcascade_frontalface_default.xml",
+      url: "/opencv/haarcascade_frontalface_default.xml"
+    }
+  }
+});
+
+worker.postMessage({
+  id: 2,
+  type: "track",
+  request: {
+    mode: "face",
+    fps: 30,
+    sourceWidth: 1920,
+    sourceHeight: 1080,
+    interval: 3,
+    faceCascadePath: "haarcascade_frontalface_default.xml",
+    frames: [
+      { frameIndex: 0, imageData }
+    ]
+  }
+});
+```
+
+Object tracking は初期 `target` rectangle を template として OpenCV.js `matchTemplate` で追跡する。Person tracking は OpenCV.js build に `HOGDescriptor` がある場合は HOG を使い、なければ `bodyCascadePath` を指定した cascade tracking に fallback する。
+
+OpenCV 公式 docs では、prebuilt `opencv.js` は `https://docs.opencv.org/{VERSION}/opencv.js` から取得できる。`4.x` は最新 4 系 build を指す。
 
 ## Repository 構成
 

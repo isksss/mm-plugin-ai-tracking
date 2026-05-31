@@ -1,0 +1,10 @@
+{
+  "name": "mm-plugin-ai-tracking",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "smoke:opencv": "node scripts/smoke-opencv-js.mjs",
+    "test:js": "node --test web/*.test.mjs"
+  }
+}
