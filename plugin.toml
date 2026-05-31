@@ -1,0 +1,12 @@
+name = "ai-tracking"
+version = "1.0.0"
+component = "dist/ai-tracking.wasm"
+
+[metadata]
+display_name = "AI Tracking"
+category = "utility"
+description = "Offline tracking plugin for make-movie"
+
+[source]
+repository = "local"
+path = "./dist/ai-tracking.wasm"

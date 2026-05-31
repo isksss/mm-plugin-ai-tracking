@@ -1,0 +1,11 @@
+[package]
+name = "mm-plugin-ai-tracking"
+version = "1.0.0"
+edition = "2024"
+license = "MIT"
+description = "Offline AI tracking plugin for make-movie"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
